@@ -8,6 +8,44 @@ Bridge Codex-first coding sessions to IM platforms so you can drive coding work 
 
 ---
 
+## Why
+
+- Chat with Codex or Claude Code from Telegram, Discord, Feishu/Lark, or QQ
+- Approve tool calls from chat instead of sitting in front of the terminal
+- Keep a local daemon and local filesystem control instead of building a hosted bot stack
+
+## Quick Start
+
+```bash
+git clone https://github.com/xiaolin26/Codex-to-im-skill.git ~/.codex/skills/codex-to-im
+bash ~/.codex/skills/codex-to-im/scripts/install-codex.sh --link
+codex login
+```
+
+Then in Codex or Claude Code:
+
+```text
+codex-to-im setup
+codex-to-im start
+```
+
+## First-Time Onboarding
+
+There is onboarding for both environments:
+
+- **Claude Code**: step-by-step setup wizard using interactive questions
+- **Codex**: chat-based guided setup that asks for values one by one, writes `~/.codex-to-im/config.env`, and can start the bridge for you
+
+For the smoothest first run:
+
+1. Install the skill into `~/.codex/skills/codex-to-im`
+2. Run `codex login`
+3. Start the setup flow with `codex-to-im setup`
+4. Run `bash scripts/doctor.sh`
+5. Run `bash scripts/daemon.sh start`
+
+Use a real project directory as `CTI_DEFAULT_WORKDIR` when possible. If you intentionally use a non-repo directory, set `CTI_CODEX_SKIP_GIT_REPO_CHECK=true`.
+
 ## How It Works
 
 This project runs a background daemon that connects your IM bots to Codex or Claude Code sessions. Messages from IM are forwarded to the coding agent, and responses (including tool use, permission requests, and streaming previews) are sent back to your chat.
@@ -23,7 +61,7 @@ Codex / Claude Code → reads/writes your codebase
 ## Features
 
 - **Four IM platforms** — Telegram, Discord, Feishu/Lark, QQ — enable any combination
-- **First-run guidance** — interactive setup in Claude Code, manual guided setup in Codex with templates and platform walkthroughs
+- **First-run guidance** — interactive setup in Claude Code, guided chat-based setup in Codex
 - **Permission control** — tool calls require explicit approval via inline buttons (Telegram/Discord) or text `/perm` commands (Feishu/QQ)
 - **Streaming preview** — see Claude's response as it types (Telegram & Discord)
 - **Session persistence** — conversations survive daemon restarts
@@ -67,24 +105,6 @@ bash ~/code/CodeX-to-IM-skill/scripts/install-codex.sh --link
 **Codex:** Start a new session and say `codex-to-im setup` or `start bridge`.
 
 **Claude Code:** Install the same repo under `~/.claude/skills/codex-to-im` if you also want Claude-side invocation.
-
-## Quick Start
-
-## First-Time Onboarding
-
-Yes, there is onboarding, but it depends on where the skill is invoked:
-
-- **Claude Code**: the skill runs as a step-by-step setup wizard and asks for one value at a time.
-- **Codex**: the skill still runs as a guided onboarding flow in chat. It asks short questions one by one, writes `~/.codex-to-im/config.env` for you, and then offers to start the bridge.
-
-For most new users, the shortest path is:
-
-1. Install the skill into `~/.codex/skills/codex-to-im`.
-2. Run `codex login`.
-3. Copy [`config.env.example`](config.env.example) to `~/.codex-to-im/config.env`.
-4. Follow the platform steps in [`references/setup-guides.md`](references/setup-guides.md).
-5. Run `bash scripts/doctor.sh`.
-6. Run `bash scripts/daemon.sh start`.
 
 ### 1. Setup
 

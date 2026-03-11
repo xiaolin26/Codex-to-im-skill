@@ -8,6 +8,44 @@
 
 ---
 
+## 适合什么场景
+
+- 在 Telegram、Discord、飞书或 QQ 中直接和 Codex / Claude Code 对话
+- 在聊天里审批工具调用，不必一直盯着终端
+- 保持本地守护进程和本地文件控制，不用另做一套托管 Bot 服务
+
+## 快速开始
+
+```bash
+git clone https://github.com/xiaolin26/Codex-to-im-skill.git ~/.codex/skills/codex-to-im
+bash ~/.codex/skills/codex-to-im/scripts/install-codex.sh --link
+codex login
+```
+
+然后在 Codex 或 Claude Code 里执行：
+
+```text
+codex-to-im setup
+codex-to-im start
+```
+
+## 首次使用引导
+
+两边都有新手引导，只是实现方式不同：
+
+- **Claude Code**：逐项提问的交互式向导
+- **Codex**：聊天式向导，逐项收集配置，写入 `~/.codex-to-im/config.env`，并可继续帮你启动桥接
+
+建议首次使用时：
+
+1. 把 skill 安装到 `~/.codex/skills/codex-to-im`
+2. 运行 `codex login`
+3. 执行 `codex-to-im setup`
+4. 运行 `bash scripts/doctor.sh`
+5. 运行 `bash scripts/daemon.sh start`
+
+尽量把 `CTI_DEFAULT_WORKDIR` 设成真实项目目录。如果你确实要用非 Git 目录，再设置 `CTI_CODEX_SKIP_GIT_REPO_CHECK=true`。
+
 ## 工作原理
 
 本项目运行一个后台守护进程，将你的 IM 机器人连接到 Codex 或 Claude Code 会话。来自 IM 的消息会被转发给 AI 编程代理，响应（包括工具调用、权限请求、流式预览）会回到聊天中。
@@ -23,7 +61,7 @@ Claude Code / Codex → 读写你的代码库
 ## 功能特点
 
 - **四大 IM 平台** — Telegram、Discord、飞书、QQ，可任意组合启用
-- **首次使用引导** — 在 Claude Code 中可走交互式向导，在 Codex 中提供模板化配置和平台分步说明
+- **首次使用引导** — 在 Claude Code 中可走交互式向导，在 Codex 中可走聊天式配置向导
 - **权限控制** — 工具调用需要在聊天中通过内联按钮（Telegram/Discord）或文本 `/perm` 命令（飞书/QQ）明确批准
 - **流式预览** — 实时查看 Claude 的输出（Telegram 和 Discord 支持）
 - **会话持久化** — 对话在守护进程重启后保留
@@ -66,24 +104,6 @@ bash ~/code/CodeX-to-IM-skill/scripts/install-codex.sh --link
 **Codex：** 启动新会话，说 `codex-to-im setup` 或“启动桥接”。
 
 **Claude Code：** 如果你也要在 Claude Code 里调用，把同一仓库安装到 `~/.claude/skills/codex-to-im`。
-
-## 快速开始
-
-## 首次使用引导
-
-有，而且两边都可以做成向导，只是实现方式不同：
-
-- **Claude Code**：走逐项提问的交互式向导。
-- **Codex**：虽然没有 `AskUserQuestion`，但 skill 仍然会在聊天里逐项询问，代你写入 `~/.codex-to-im/config.env`，最后再询问是否立即启动桥接。
-
-对新用户最短路径通常是：
-
-1. 把 skill 安装到 `~/.codex/skills/codex-to-im`
-2. 运行 `codex login`
-3. 将 [`config.env.example`](config.env.example) 复制到 `~/.codex-to-im/config.env`
-4. 按 [`references/setup-guides.md`](references/setup-guides.md) 完成平台配置
-5. 运行 `bash scripts/doctor.sh`
-6. 运行 `bash scripts/daemon.sh start`
 
 ### 1. 配置
 
