@@ -30,9 +30,19 @@ export interface Config {
   qqMaxImageSize?: number;
   // Auto-approve all tool permission requests without user confirmation
   autoApprove?: boolean;
+  // Skip Codex CLI git repository trust check for non-repo working directories
+  codexSkipGitRepoCheck?: boolean;
 }
 
-export const CTI_HOME = process.env.CTI_HOME || path.join(os.homedir(), ".claude-to-im");
+function resolveDefaultHome(): string {
+  const codexHome = path.join(os.homedir(), ".codex-to-im");
+  const legacyHome = path.join(os.homedir(), ".claude-to-im");
+  if (fs.existsSync(codexHome)) return codexHome;
+  if (fs.existsSync(legacyHome)) return legacyHome;
+  return codexHome;
+}
+
+export const CTI_HOME = process.env.CTI_HOME || resolveDefaultHome();
 export const CONFIG_PATH = path.join(CTI_HOME, "config.env");
 
 function parseEnvFile(content: string): Map<string, string> {
@@ -73,8 +83,8 @@ export function loadConfig(): Config {
     // Config file doesn't exist yet — use defaults
   }
 
-  const rawRuntime = env.get("CTI_RUNTIME") || "claude";
-  const runtime = (["claude", "codex", "auto"].includes(rawRuntime) ? rawRuntime : "claude") as Config["runtime"];
+  const rawRuntime = env.get("CTI_RUNTIME") || "codex";
+  const runtime = (["claude", "codex", "auto"].includes(rawRuntime) ? rawRuntime : "codex") as Config["runtime"];
 
   return {
     runtime,
@@ -105,6 +115,7 @@ export function loadConfig(): Config {
       ? Number(env.get("CTI_QQ_MAX_IMAGE_SIZE"))
       : undefined,
     autoApprove: env.get("CTI_AUTO_APPROVE") === "true",
+    codexSkipGitRepoCheck: env.get("CTI_CODEX_SKIP_GIT_REPO_CHECK") === "true",
   };
 }
 
@@ -159,6 +170,10 @@ export function saveConfig(config: Config): void {
     out += formatEnvLine("CTI_QQ_IMAGE_ENABLED", String(config.qqImageEnabled));
   if (config.qqMaxImageSize !== undefined)
     out += formatEnvLine("CTI_QQ_MAX_IMAGE_SIZE", String(config.qqMaxImageSize));
+  if (config.autoApprove !== undefined)
+    out += formatEnvLine("CTI_AUTO_APPROVE", String(config.autoApprove));
+  if (config.codexSkipGitRepoCheck !== undefined)
+    out += formatEnvLine("CTI_CODEX_SKIP_GIT_REPO_CHECK", String(config.codexSkipGitRepoCheck));
 
   fs.mkdirSync(CTI_HOME, { recursive: true });
   const tmpPath = CONFIG_PATH + ".tmp";

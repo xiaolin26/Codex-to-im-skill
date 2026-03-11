@@ -1,6 +1,6 @@
-# Claude-to-IM Skill
+# CodeX-to-IM Skill
 
-Bridge Claude Code / Codex to IM platforms — chat with AI coding agents from Telegram, Discord, Feishu/Lark, or QQ.
+Bridge Codex-first coding sessions to IM platforms so you can drive coding work from Telegram, Discord, Feishu/Lark, or QQ.
 
 [中文文档](README_CN.md)
 
@@ -10,92 +10,89 @@ Bridge Claude Code / Codex to IM platforms — chat with AI coding agents from T
 
 ## How It Works
 
-This skill runs a background daemon that connects your IM bots to Claude Code or Codex sessions. Messages from IM are forwarded to the AI coding agent, and responses (including tool use, permission requests, streaming previews) are sent back to your chat.
+This project runs a background daemon that connects your IM bots to Codex or Claude Code sessions. Messages from IM are forwarded to the coding agent, and responses (including tool use, permission requests, and streaming previews) are sent back to your chat.
 
 ```
 You (Telegram/Discord/Feishu/QQ)
   ↕ Bot API
 Background Daemon (Node.js)
-  ↕ Claude Agent SDK or Codex SDK (configurable via CTI_RUNTIME)
-Claude Code / Codex → reads/writes your codebase
+  ↕ Codex SDK or Claude Agent SDK (configurable via CTI_RUNTIME)
+Codex / Claude Code → reads/writes your codebase
 ```
 
 ## Features
 
 - **Four IM platforms** — Telegram, Discord, Feishu/Lark, QQ — enable any combination
-- **Interactive setup** — guided wizard collects tokens with step-by-step instructions
+- **First-run guidance** — interactive setup in Claude Code, manual guided setup in Codex with templates and platform walkthroughs
 - **Permission control** — tool calls require explicit approval via inline buttons (Telegram/Discord) or text `/perm` commands (Feishu/QQ)
 - **Streaming preview** — see Claude's response as it types (Telegram & Discord)
 - **Session persistence** — conversations survive daemon restarts
 - **Secret protection** — tokens stored with `chmod 600`, auto-redacted in all logs
-- **Zero code required** — install the skill and run `/claude-to-im setup`, that's it
+- **Codex-first defaults** — new installs default to `CTI_RUNTIME=codex` and store state in `~/.codex-to-im`
+- **Legacy migration** — automatically reuses `~/.claude-to-im` if that older directory already exists
 
 ## Prerequisites
 
 - **Node.js >= 20**
 - **Claude Code CLI** (for `CTI_RUNTIME=claude` or `auto`) — installed and authenticated (`claude` command available)
-- **Codex CLI** (for `CTI_RUNTIME=codex` or `auto`) — `npm install -g @openai/codex`. Auth: run `codex auth login`, or set `OPENAI_API_KEY` (optional, for API mode)
+- **Codex CLI** (for `CTI_RUNTIME=codex` or `auto`) — `npm install -g @openai/codex`. Auth: run `codex login`, or set `OPENAI_API_KEY` (optional, for API mode)
 
 ## Installation
 
-### npx skills (recommended)
+### Local development
 
 ```bash
-npx skills add op7418/Claude-to-IM-skill
+cp -R /path/to/CodeX-to-IM-skill ~/.codex/skills/codex-to-im
 ```
 
 ### Git clone
 
 ```bash
-git clone https://github.com/op7418/Claude-to-IM-skill.git ~/.claude/skills/claude-to-im
-```
-
-Clones the repo directly into your personal skills directory. Claude Code discovers it automatically.
-
-### Symlink
-
-If you prefer to keep the repo elsewhere (e.g., for development):
-
-```bash
-git clone https://github.com/op7418/Claude-to-IM-skill.git ~/code/Claude-to-IM-skill
-mkdir -p ~/.claude/skills
-ln -s ~/code/Claude-to-IM-skill ~/.claude/skills/claude-to-im
-```
-
-### Codex
-
-If you use [Codex](https://github.com/openai/codex), clone directly into the Codex skills directory:
-
-```bash
-git clone https://github.com/op7418/Claude-to-IM-skill.git ~/.codex/skills/claude-to-im
+git clone <your-repo-url> ~/.codex/skills/codex-to-im
 ```
 
 Or use the provided install script for automatic dependency installation and build:
 
 ```bash
 # Clone and install (copy mode)
-git clone https://github.com/op7418/Claude-to-IM-skill.git ~/code/Claude-to-IM-skill
-bash ~/code/Claude-to-IM-skill/scripts/install-codex.sh
+git clone <your-repo-url> ~/code/CodeX-to-IM-skill
+bash ~/code/CodeX-to-IM-skill/scripts/install-codex.sh
 
 # Or use symlink mode for development
-bash ~/code/Claude-to-IM-skill/scripts/install-codex.sh --link
+bash ~/code/CodeX-to-IM-skill/scripts/install-codex.sh --link
 ```
 
 ### Verify installation
 
-**Claude Code:** Start a new session and type `/` — you should see `claude-to-im` in the skill list. Or ask Claude: "What skills are available?"
+**Codex:** Start a new session and say `codex-to-im setup` or `start bridge`.
 
-**Codex:** Start a new session and say "claude-to-im setup" or "start bridge" — Codex will recognize the skill and run the setup wizard.
+**Claude Code:** Install the same repo under `~/.claude/skills/codex-to-im` if you also want Claude-side invocation.
 
 ## Quick Start
+
+## First-Time Onboarding
+
+Yes, there is onboarding, but it depends on where the skill is invoked:
+
+- **Claude Code**: the skill runs as a step-by-step setup wizard and asks for one value at a time.
+- **Codex**: the skill still runs as a guided onboarding flow in chat. It asks short questions one by one, writes `~/.codex-to-im/config.env` for you, and then offers to start the bridge.
+
+For most new users, the shortest path is:
+
+1. Install the skill into `~/.codex/skills/codex-to-im`.
+2. Run `codex login`.
+3. Copy [`config.env.example`](config.env.example) to `~/.codex-to-im/config.env`.
+4. Follow the platform steps in [`references/setup-guides.md`](references/setup-guides.md).
+5. Run `bash scripts/doctor.sh`.
+6. Run `bash scripts/daemon.sh start`.
 
 ### 1. Setup
 
 ```
-/claude-to-im setup
+/codex-to-im setup
 ```
 
-The wizard will guide you through:
+The setup flow covers:
 
 1. **Choose channels** — pick Telegram, Discord, Feishu, QQ, or any combination
 2. **Enter credentials** — the wizard explains exactly where to get each token, which settings to enable, and what permissions to grant
@@ -105,31 +102,35 @@ The wizard will guide you through:
 ### 2. Start
 
 ```
-/claude-to-im start
+/codex-to-im start
 ```
 
 The daemon starts in the background. You can close the terminal — it keeps running.
 
 ### 3. Chat
 
-Open your IM app and send a message to your bot. Claude Code will respond.
+Open your IM app and send a message to your bot. Codex will respond.
 
-When Claude needs to use a tool (edit a file, run a command), you'll see a permission prompt with **Allow** / **Deny** buttons right in the chat (Telegram/Discord), or a text `/perm` command prompt (Feishu/QQ).
+When the agent needs to use a tool (edit a file, run a command), you'll see a permission prompt with **Allow** / **Deny** buttons right in the chat (Telegram/Discord), or a text `/perm` command prompt (Feishu/QQ).
+
+## Recommended First Run
+
+If you want the least-friction first run on Codex, use a real project directory as `CTI_DEFAULT_WORKDIR` instead of `~/Downloads`. If you really want a non-repo directory, set `CTI_CODEX_SKIP_GIT_REPO_CHECK=true`.
 
 ## Commands
 
-All commands are run inside Claude Code or Codex:
+All commands are run inside Codex or Claude Code:
 
-| Claude Code | Codex (natural language) | Description |
+| Slash / alias | Codex (natural language) | Description |
 |---|---|---|
-| `/claude-to-im setup` | "claude-to-im setup" / "配置" | Interactive setup wizard |
-| `/claude-to-im start` | "start bridge" / "启动桥接" | Start the bridge daemon |
-| `/claude-to-im stop` | "stop bridge" / "停止桥接" | Stop the bridge daemon |
-| `/claude-to-im status` | "bridge status" / "状态" | Show daemon status |
-| `/claude-to-im logs` | "查看日志" | Show last 50 log lines |
-| `/claude-to-im logs 200` | "logs 200" | Show last 200 log lines |
-| `/claude-to-im reconfigure` | "reconfigure" / "修改配置" | Update config interactively |
-| `/claude-to-im doctor` | "doctor" / "诊断" | Diagnose issues |
+| `/codex-to-im setup` | "codex-to-im setup" / "配置" | Interactive setup wizard |
+| `/codex-to-im start` | "start bridge" / "启动桥接" | Start the bridge daemon |
+| `/codex-to-im stop` | "stop bridge" / "停止桥接" | Stop the bridge daemon |
+| `/codex-to-im status` | "bridge status" / "状态" | Show daemon status |
+| `/codex-to-im logs` | "查看日志" | Show last 50 log lines |
+| `/codex-to-im logs 200` | "logs 200" | Show last 200 log lines |
+| `/codex-to-im reconfigure` | "reconfigure" / "修改配置" | Update config interactively |
+| `/codex-to-im doctor` | "doctor" / "诊断" | Diagnose issues |
 
 ## Platform Setup Guides
 
@@ -172,7 +173,7 @@ The `setup` wizard provides inline guidance for every step. Here's a summary:
 ## Architecture
 
 ```
-~/.claude-to-im/
+~/.codex-to-im/
 ├── config.env             ← Credentials & settings (chmod 600)
 ├── data/                  ← Persistent JSON storage
 │   ├── sessions.json
@@ -200,12 +201,12 @@ The `setup` wizard provides inline guidance for every step. Here's a summary:
 | `src/logger.ts` | Secret-redacted file logging with rotation |
 | `scripts/daemon.sh` | Process management (start/stop/status/logs) |
 | `scripts/doctor.sh` | Health checks |
-| `SKILL.md` | Claude Code skill definition |
+| `SKILL.md` | Skill definition for Codex / Claude Code |
 
 ### Permission flow
 
 ```
-1. Claude wants to use a tool (e.g., Edit file)
+1. Codex wants to use a tool (e.g., Edit file)
 2. SDK calls canUseTool() → LLMProvider emits permission_request SSE
 3. Bridge sends inline buttons to IM chat: [Allow] [Deny]
 4. canUseTool() blocks, waiting for user response (5 min timeout)
@@ -218,7 +219,7 @@ The `setup` wizard provides inline guidance for every step. Here's a summary:
 Run diagnostics:
 
 ```
-/claude-to-im doctor
+/codex-to-im doctor
 ```
 
 This checks: Node.js version, config file existence and permissions, token validity (live API calls), log directory, PID file consistency, and recent errors.
@@ -234,7 +235,7 @@ See [references/troubleshooting.md](references/troubleshooting.md) for more deta
 
 ## Security
 
-- All credentials stored in `~/.claude-to-im/config.env` with `chmod 600`
+- All credentials stored in `~/.codex-to-im/config.env` with `chmod 600`
 - Tokens are automatically redacted in all log output (pattern-based masking)
 - Allowed user/channel/guild lists restrict who can interact with the bot
 - The daemon is a local process with no inbound network listeners

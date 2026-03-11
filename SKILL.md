@@ -1,11 +1,11 @@
 ---
-name: claude-to-im
+name: codex-to-im
 description: |
-  Bridge THIS Claude Code session to Telegram, Discord, Feishu/Lark, or QQ so the
-  user can chat with Claude from their phone. Use for: setting up, starting, stopping,
-  or diagnosing the claude-to-im bridge daemon; forwarding Claude replies to a messaging
-  app; any phrase like "claude-to-im", "bridge", "消息推送", "消息转发", "桥接",
-  "连上飞书", "手机上看claude", "启动后台服务", "诊断", "查看日志", "配置".
+  Bridge THIS Codex or Claude Code session to Telegram, Discord, Feishu/Lark, or QQ so the
+  user can chat with their coding agent from IM. Use for: setting up, starting, stopping,
+  or diagnosing the codex-to-im bridge daemon; forwarding Codex or Claude replies to a messaging
+  app; any phrase like "codex-to-im", "bridge", "消息推送", "消息转发", "桥接",
+  "连上飞书", "手机上看codex", "启动后台服务", "诊断", "查看日志", "配置".
   Subcommands: setup, start, stop, status, logs, reconfigure, doctor.
   Do NOT use for: building standalone bots, webhook integrations, or coding with IM
   platform SDKs — those are regular programming tasks.
@@ -20,13 +20,13 @@ allowed-tools:
   - Glob
 ---
 
-# Claude-to-IM Bridge Skill
+# CodeX-to-IM Bridge Skill
 
-You are managing the Claude-to-IM bridge.
-User data is stored at `~/.claude-to-im/`.
+You are managing the CodeX-to-IM bridge.
+User data is stored at `~/.codex-to-im/`.
 
-The skill directory (SKILL_DIR) is at `~/.claude/skills/claude-to-im`.
-If that path doesn't exist, fall back to Glob with pattern `**/skills/**/claude-to-im/SKILL.md` and derive the root from the result.
+The skill directory (SKILL_DIR) is at `~/.claude/skills/codex-to-im`.
+If that path doesn't exist, fall back to Glob with pattern `**/skills/**/codex-to-im/SKILL.md` and derive the root from the result.
 
 ## Command parsing
 
@@ -34,7 +34,7 @@ Parse the user's intent from `$ARGUMENTS` into one of these subcommands:
 
 | User says (examples) | Subcommand |
 |---|---|
-| `setup`, `configure`, `配置`, `我想在飞书上用 Claude`, `帮我连接 Telegram` | setup |
+| `setup`, `configure`, `配置`, `我想在飞书上用 Codex`, `帮我连接 Telegram` | setup |
 | `start`, `start bridge`, `启动`, `启动桥接` | start |
 | `stop`, `stop bridge`, `停止`, `停止桥接` | stop |
 | `status`, `bridge status`, `状态`, `运行状态`, `怎么看桥接的运行状态` | status |
@@ -46,33 +46,41 @@ Parse the user's intent from `$ARGUMENTS` into one of these subcommands:
 
 Extract optional numeric argument for `logs` (default 50).
 
-Before asking users for any platform credentials, first read `SKILL_DIR/references/setup-guides.md` to get the detailed step-by-step guidance for that platform. Present the relevant guide text to the user via AskUserQuestion — users often don't know where to find bot tokens or app secrets, so showing the guide upfront saves back-and-forth.
+Before asking users for any platform credentials, first read `SKILL_DIR/references/setup-guides.md` to get the detailed step-by-step guidance for that platform. Present the relevant guide text before asking for each credential — users often don't know where to find bot tokens or app secrets, so showing the guide upfront saves back-and-forth.
 
 ## Runtime detection
 
 Before executing any subcommand, detect which environment you are running in:
 
 1. **Claude Code** — `AskUserQuestion` tool is available. Use it for interactive setup wizards.
-2. **Codex / other** — `AskUserQuestion` is NOT available. Fall back to non-interactive guidance: explain the steps, show `SKILL_DIR/config.env.example`, and ask the user to create `~/.claude-to-im/config.env` manually.
+2. **Codex / other** — `AskUserQuestion` is NOT available. Run a conversational setup flow in normal chat: ask one short question at a time, collect the answers yourself, then write `~/.codex-to-im/config.env` for the user instead of just dumping a template.
 
 You can test this by checking if AskUserQuestion is in your available tools list.
 
 ## Config check (applies to `start`, `stop`, `status`, `logs`, `reconfigure`, `doctor`)
 
-Before running any subcommand other than `setup`, check if `~/.claude-to-im/config.env` exists:
+Before running any subcommand other than `setup`, check if `~/.codex-to-im/config.env` exists:
 
 - **If it does NOT exist:**
   - In Claude Code: tell the user "No configuration found" and automatically start the `setup` wizard using AskUserQuestion.
-  - In Codex: tell the user "No configuration found. Please create `~/.claude-to-im/config.env` based on the example:" then show the contents of `SKILL_DIR/config.env.example` and stop. Don't attempt to start the daemon — without config.env the process will crash on startup and leave behind a stale PID file that blocks future starts.
+  - In Codex: tell the user "No configuration found" and immediately start the conversational `setup` flow. Do not stop after showing a template unless the user explicitly asks for manual mode.
 - **If it exists:** proceed with the requested subcommand.
 
 ## Subcommands
 
 ### `setup`
 
-Run an interactive setup wizard. This subcommand requires `AskUserQuestion`. If it is not available (Codex environment), instead show the contents of `SKILL_DIR/config.env.example` with field-by-field explanations and instruct the user to create the config file manually.
+Run an interactive setup wizard. In Claude Code, use `AskUserQuestion`. In Codex, run the same wizard conversationally in the normal chat and write the config for the user.
 
-When AskUserQuestion IS available, collect input **one field at a time**. After each answer, confirm the value back to the user (masking secrets to last 4 chars only) before moving to the next question.
+Collect input **one field at a time**. After each answer, confirm the value back to the user (masking secrets to last 4 chars only) before moving to the next question.
+
+For Codex specifically:
+- Keep each question short and singular. Do not ask for multiple secrets in one message.
+- Offer a sensible default in the prompt, and accept Enter/blank as "use default" when appropriate.
+- After gathering all answers, write the config yourself with Bash/Write/Edit. Do not tell the user to manually copy the template unless they ask for it.
+- If the user only says something broad like "接入飞书" or "setup", infer that they want the wizard and start from channel selection immediately.
+- If the user already supplied some fields in the request, prefill them and only ask for the missing ones.
+- For Codex runtime, default to `CTI_RUNTIME=codex`. Recommend setting `CTI_CODEX_SKIP_GIT_REPO_CHECK=true` only when the workdir is not a git repo or the user explicitly wants a broad directory like `Downloads`.
 
 **Step 1 — Choose channels**
 
@@ -101,34 +109,36 @@ For each enabled channel, read `SKILL_DIR/references/setup-guides.md` and presen
 **Step 3 — General settings**
 
 Ask for runtime, default working directory, model, and mode:
-- **Runtime**: `claude` (default), `codex`, `auto`
+- **Runtime**: `codex` (default), `claude`, `auto`
+  - `codex` — uses OpenAI Codex SDK (requires `codex` CLI; auth via `codex login` or `OPENAI_API_KEY`)
   - `claude` — uses Claude Code CLI + Claude Agent SDK (requires `claude` CLI installed)
-  - `codex` — uses OpenAI Codex SDK (requires `codex` CLI; auth via `codex auth login` or `OPENAI_API_KEY`)
   - `auto` — tries Claude first, falls back to Codex if Claude CLI not found
 - **Working Directory**: default `$CWD`
 - **Model** (optional): Leave blank to inherit the runtime's own default model. If the user wants to override, ask them to enter a model name. Do NOT hardcode or suggest specific model names — the available models change over time.
 - **Mode**: `code` (default), `plan`, `ask`
+- **Codex Git repo check**: if the chosen workdir is not a git repo, ask whether to enable `CTI_CODEX_SKIP_GIT_REPO_CHECK=true`. Explain that enabling it is convenient but less strict.
 
 **Step 4 — Write config and validate**
 
 1. Show a final summary table with all settings (secrets masked to last 4 chars)
 2. Ask user to confirm before writing
-3. Use Bash to create directory structure: `mkdir -p ~/.claude-to-im/{data,logs,runtime,data/messages}`
-4. Use Write to create `~/.claude-to-im/config.env` with all settings in KEY=VALUE format
-5. Use Bash to set permissions: `chmod 600 ~/.claude-to-im/config.env`
+3. Use Bash to create directory structure: `mkdir -p ~/.codex-to-im/{data,logs,runtime,data/messages}`
+4. Use Write to create `~/.codex-to-im/config.env` with all settings in KEY=VALUE format
+5. Use Bash to set permissions: `chmod 600 ~/.codex-to-im/config.env`
 6. Validate tokens — read `SKILL_DIR/references/token-validation.md` for the exact commands and expected responses for each platform. This catches typos and wrong credentials before the user tries to start the daemon.
-7. Report results with a summary table. If any validation fails, explain what might be wrong and how to fix it.
-8. On success, tell the user: "Setup complete! Run `/claude-to-im start` to start the bridge."
+7. In Codex runtime, also verify local runtime prerequisites: `codex --version`, `codex login status` if available, and whether the chosen workdir is a git repo when skip-check is disabled.
+8. Report results with a summary table. If any validation fails, explain what might be wrong and how to fix it.
+9. On success, offer to start the bridge immediately instead of only telling the user the next command.
 
 ### `start`
 
-**Pre-check:** Verify `~/.claude-to-im/config.env` exists (see "Config check" above). Without it, the daemon will crash immediately and leave a stale PID file.
+**Pre-check:** Verify `~/.codex-to-im/config.env` exists (see "Config check" above). Without it, the daemon will crash immediately and leave a stale PID file.
 
 Run: `bash "SKILL_DIR/scripts/daemon.sh" start`
 
 Show the output to the user. If it fails, tell the user:
-- Run `doctor` to diagnose: `/claude-to-im doctor`
-- Check recent logs: `/claude-to-im logs`
+- Run `doctor` to diagnose: `/codex-to-im doctor`
+- Check recent logs: `/codex-to-im logs`
 
 ### `stop`
 
@@ -145,13 +155,13 @@ Run: `bash "SKILL_DIR/scripts/daemon.sh" logs N`
 
 ### `reconfigure`
 
-1. Read current config from `~/.claude-to-im/config.env`
+1. Read current config from `~/.codex-to-im/config.env`
 2. Show current settings in a clear table format, with all secrets masked (only last 4 chars visible)
 3. Use AskUserQuestion to ask what the user wants to change
 4. When collecting new values, read `SKILL_DIR/references/setup-guides.md` and present the relevant guide for that field
 5. Update the config file atomically (write to tmp, rename)
 6. Re-validate any changed tokens
-7. Remind user: "Run `/claude-to-im stop` then `/claude-to-im start` to apply the changes."
+7. Remind user: "Run `/codex-to-im stop` then `/codex-to-im start` to apply the changes."
 
 ### `doctor`
 
@@ -169,4 +179,4 @@ For more complex issues (messages not received, permission timeouts, high memory
 - Always mask secrets in output (show only last 4 characters) — users often share terminal output in bug reports, so exposed tokens would be a security incident.
 - Always check for config.env before starting the daemon — without it the process crashes on startup and leaves a stale PID file that blocks future starts (requiring manual cleanup).
 - The daemon runs as a background Node.js process managed by platform supervisor (launchd on macOS, setsid on Linux, WinSW/NSSM on Windows).
-- Config persists at `~/.claude-to-im/config.env` — survives across sessions.
+- Config persists at `~/.codex-to-im/config.env` — survives across sessions.

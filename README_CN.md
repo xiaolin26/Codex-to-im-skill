@@ -1,6 +1,6 @@
-# Claude-to-IM Skill
+# CodeX-to-IM Skill
 
-将 Claude Code / Codex 桥接到 IM 平台 —— 在 Telegram、Discord、飞书或 QQ 中与 AI 编程代理对话。
+以 Codex 为默认运行时，把编程代理桥接到 IM 平台，在 Telegram、Discord、飞书或 QQ 中远程对话和审批。
 
 [English](README.md)
 
@@ -10,7 +10,7 @@
 
 ## 工作原理
 
-本 Skill 运行一个后台守护进程，将你的 IM 机器人连接到 Claude Code 或 Codex 会话。来自 IM 的消息被转发给 AI 编程代理，响应（包括工具调用、权限请求、流式预览）会发回到聊天中。
+本项目运行一个后台守护进程，将你的 IM 机器人连接到 Codex 或 Claude Code 会话。来自 IM 的消息会被转发给 AI 编程代理，响应（包括工具调用、权限请求、流式预览）会回到聊天中。
 
 ```
 你 (Telegram/Discord/飞书/QQ)
@@ -23,79 +23,75 @@ Claude Code / Codex → 读写你的代码库
 ## 功能特点
 
 - **四大 IM 平台** — Telegram、Discord、飞书、QQ，可任意组合启用
-- **交互式配置** — 引导式向导逐步收集 token，附带详细获取说明
+- **首次使用引导** — 在 Claude Code 中可走交互式向导，在 Codex 中提供模板化配置和平台分步说明
 - **权限控制** — 工具调用需要在聊天中通过内联按钮（Telegram/Discord）或文本 `/perm` 命令（飞书/QQ）明确批准
 - **流式预览** — 实时查看 Claude 的输出（Telegram 和 Discord 支持）
 - **会话持久化** — 对话在守护进程重启后保留
 - **密钥保护** — token 以 `chmod 600` 存储，日志中自动脱敏
-- **无需编写代码** — 安装 Skill 后运行 `/claude-to-im setup` 即可
+- **无需编写代码** — 安装 Skill 后运行 `/codex-to-im setup` 即可
 
 ## 前置要求
 
 - **Node.js >= 20**
 - **Claude Code CLI**（`CTI_RUNTIME=claude` 或 `auto` 时需要）— 已安装并完成认证（`claude` 命令可用）
-- **Codex CLI**（`CTI_RUNTIME=codex` 或 `auto` 时需要）— `npm install -g @openai/codex`。鉴权：运行 `codex auth login`，或设置 `OPENAI_API_KEY`（可选，API 模式）
+- **Codex CLI**（`CTI_RUNTIME=codex` 或 `auto` 时需要）— `npm install -g @openai/codex`。鉴权：运行 `codex login`，或设置 `OPENAI_API_KEY`（可选，API 模式）
 
 ## 安装
 
-### npx skills（推荐）
+### 本地开发
 
 ```bash
-npx skills add op7418/Claude-to-IM-skill
+cp -R /path/to/CodeX-to-IM-skill ~/.codex/skills/codex-to-im
 ```
 
 ### Git 克隆
 
 ```bash
-git clone https://github.com/op7418/Claude-to-IM-skill.git ~/.claude/skills/claude-to-im
-```
-
-将仓库直接克隆到个人 Skills 目录，Claude Code 会自动发现。
-
-### 符号链接方式
-
-如果你想把仓库放在其他位置（比如方便开发）：
-
-```bash
-git clone https://github.com/op7418/Claude-to-IM-skill.git ~/code/Claude-to-IM-skill
-mkdir -p ~/.claude/skills
-ln -s ~/code/Claude-to-IM-skill ~/.claude/skills/claude-to-im
-```
-
-### Codex
-
-如果你使用 [Codex](https://github.com/openai/codex)，直接克隆到 Codex skills 目录：
-
-```bash
-git clone https://github.com/op7418/Claude-to-IM-skill.git ~/.codex/skills/claude-to-im
+git clone <your-repo-url> ~/.codex/skills/codex-to-im
 ```
 
 或使用提供的安装脚本，自动安装依赖并构建：
 
 ```bash
 # 克隆并安装（复制模式）
-git clone https://github.com/op7418/Claude-to-IM-skill.git ~/code/Claude-to-IM-skill
-bash ~/code/Claude-to-IM-skill/scripts/install-codex.sh
+git clone <your-repo-url> ~/code/CodeX-to-IM-skill
+bash ~/code/CodeX-to-IM-skill/scripts/install-codex.sh
 
 # 或使用符号链接模式（方便开发）
-bash ~/code/Claude-to-IM-skill/scripts/install-codex.sh --link
+bash ~/code/CodeX-to-IM-skill/scripts/install-codex.sh --link
 ```
 
 ### 验证安装
 
-**Claude Code：** 启动新会话，输入 `/` 应能看到 `claude-to-im`。也可以问 Claude："What skills are available?"
+**Codex：** 启动新会话，说 `codex-to-im setup` 或“启动桥接”。
 
-**Codex：** 启动新会话，说 "claude-to-im setup" 或 "启动桥接"，Codex 会识别 Skill 并运行配置向导。
+**Claude Code：** 如果你也要在 Claude Code 里调用，把同一仓库安装到 `~/.claude/skills/codex-to-im`。
 
 ## 快速开始
+
+## 首次使用引导
+
+有，而且两边都可以做成向导，只是实现方式不同：
+
+- **Claude Code**：走逐项提问的交互式向导。
+- **Codex**：虽然没有 `AskUserQuestion`，但 skill 仍然会在聊天里逐项询问，代你写入 `~/.codex-to-im/config.env`，最后再询问是否立即启动桥接。
+
+对新用户最短路径通常是：
+
+1. 把 skill 安装到 `~/.codex/skills/codex-to-im`
+2. 运行 `codex login`
+3. 将 [`config.env.example`](config.env.example) 复制到 `~/.codex-to-im/config.env`
+4. 按 [`references/setup-guides.md`](references/setup-guides.md) 完成平台配置
+5. 运行 `bash scripts/doctor.sh`
+6. 运行 `bash scripts/daemon.sh start`
 
 ### 1. 配置
 
 ```
-/claude-to-im setup
+/codex-to-im setup
 ```
 
-向导会引导你完成以下步骤：
+配置流程会覆盖以下内容：
 
 1. **选择渠道** — 选择 Telegram、Discord、飞书、QQ，或任意组合
 2. **输入凭据** — 向导会详细说明如何获取每个 token、需要开启哪些设置、授予哪些权限
@@ -105,31 +101,35 @@ bash ~/code/Claude-to-IM-skill/scripts/install-codex.sh --link
 ### 2. 启动
 
 ```
-/claude-to-im start
+/codex-to-im start
 ```
 
 守护进程在后台启动。关闭终端后仍会继续运行。
 
 ### 3. 开始聊天
 
-打开 IM 应用，给你的机器人发消息，Claude Code 会回复。
+打开 IM 应用，给你的机器人发消息，Codex 会回复。
 
-当 Claude 需要使用工具（编辑文件、运行命令）时，聊天中会弹出带有 **允许** / **拒绝** 按钮的权限请求（Telegram/Discord），或文本 `/perm` 命令提示（飞书/QQ）。
+当代理需要使用工具（编辑文件、运行命令）时，聊天中会弹出带有 **允许** / **拒绝** 按钮的权限请求（Telegram/Discord），或文本 `/perm` 命令提示（飞书/QQ）。
+
+## 推荐的首次运行方式
+
+如果你用 Codex，建议把 `CTI_DEFAULT_WORKDIR` 设成真实项目目录，而不是 `~/Downloads`。如果你确实要用非 Git 目录，再显式设置 `CTI_CODEX_SKIP_GIT_REPO_CHECK=true`。
 
 ## 命令列表
 
-所有命令在 Claude Code 或 Codex 中执行：
+所有命令在 Codex 或 Claude Code 中执行：
 
-| Claude Code | Codex（自然语言） | 说明 |
+| Slash / 别名 | Codex（自然语言） | 说明 |
 |---|---|---|
-| `/claude-to-im setup` | "claude-to-im setup" / "配置" | 交互式配置向导 |
-| `/claude-to-im start` | "start bridge" / "启动桥接" | 启动桥接守护进程 |
-| `/claude-to-im stop` | "stop bridge" / "停止桥接" | 停止守护进程 |
-| `/claude-to-im status` | "bridge status" / "状态" | 查看运行状态 |
-| `/claude-to-im logs` | "查看日志" | 查看最近 50 行日志 |
-| `/claude-to-im logs 200` | "logs 200" | 查看最近 200 行日志 |
-| `/claude-to-im reconfigure` | "reconfigure" / "修改配置" | 交互式修改配置 |
-| `/claude-to-im doctor` | "doctor" / "诊断" | 诊断问题 |
+| `/codex-to-im setup` | "codex-to-im setup" / "配置" | 交互式配置向导 |
+| `/codex-to-im start` | "start bridge" / "启动桥接" | 启动桥接守护进程 |
+| `/codex-to-im stop` | "stop bridge" / "停止桥接" | 停止守护进程 |
+| `/codex-to-im status` | "bridge status" / "状态" | 查看运行状态 |
+| `/codex-to-im logs` | "查看日志" | 查看最近 50 行日志 |
+| `/codex-to-im logs 200` | "logs 200" | 查看最近 200 行日志 |
+| `/codex-to-im reconfigure` | "reconfigure" / "修改配置" | 交互式修改配置 |
+| `/codex-to-im doctor` | "doctor" / "诊断" | 诊断问题 |
 
 ## 平台配置指南
 
@@ -172,7 +172,7 @@ bash ~/code/Claude-to-IM-skill/scripts/install-codex.sh --link
 ## 架构
 
 ```
-~/.claude-to-im/
+~/.codex-to-im/
 ├── config.env             ← 凭据与配置 (chmod 600)
 ├── data/                  ← 持久化 JSON 存储
 │   ├── sessions.json
@@ -200,12 +200,12 @@ bash ~/code/Claude-to-IM-skill/scripts/install-codex.sh --link
 | `src/logger.ts` | 密钥脱敏的文件日志，支持轮转 |
 | `scripts/daemon.sh` | 进程管理（start/stop/status/logs） |
 | `scripts/doctor.sh` | 诊断检查 |
-| `SKILL.md` | Claude Code Skill 定义文件 |
+| `SKILL.md` | Codex / Claude Code 的 Skill 定义 |
 
 ### 权限流程
 
 ```
-1. Claude 想使用工具（如编辑文件）
+1. Codex 想使用工具（如编辑文件）
 2. SDK 调用 canUseTool() → LLMProvider 发射 permission_request SSE 事件
 3. Bridge 在 IM 聊天中发送内联按钮：[允许] [拒绝]
 4. canUseTool() 阻塞等待用户响应（5 分钟超时）
@@ -218,7 +218,7 @@ bash ~/code/Claude-to-IM-skill/scripts/install-codex.sh --link
 运行诊断：
 
 ```
-/claude-to-im doctor
+/codex-to-im doctor
 ```
 
 检查项目：Node.js 版本、配置文件是否存在及权限、token 有效性（实时 API 调用）、日志目录、PID 文件一致性、最近的错误。
@@ -234,7 +234,7 @@ bash ~/code/Claude-to-IM-skill/scripts/install-codex.sh --link
 
 ## 安全
 
-- 所有凭据存储在 `~/.claude-to-im/config.env`，权限 `chmod 600`
+- 所有凭据存储在 `~/.codex-to-im/config.env`，权限 `chmod 600`
 - 日志输出中 token 自动脱敏（基于正则匹配）
 - 允许用户/频道/服务器列表限制谁可以与机器人交互
 - 守护进程是本地进程，没有入站网络监听
